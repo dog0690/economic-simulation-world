@@ -4,7 +4,8 @@ import { GOODS, G, NG, NS, SECTORS, PUB, FOODS, YEAR, FIRST, LAST } from './data
 import { clamp, smooth } from './util.js';
 import { bid, bidCurve } from './market.js';
 
-export const JOB = { none: 0, firm: 1, merchant: 2, works: 3, service: 4 };
+// trade: lives off town life, as a barber, a fiddler or the like. Saves store these numbers, so append only.
+export const JOB = { none: 0, firm: 1, merchant: 2, works: 3, service: 4, trade: 5 };
 export const ADULT = 15, OLD = 66;
 export const age = (w, p) => (w.day - p.born) / YEAR;
 export const isAdult = (w, p) => { const a = age(w, p); return a >= ADULT && a < OLD; };
@@ -123,11 +124,13 @@ export function shop(w, h) {
 // Whatever the day's budget does not spend on goods goes on town life: fiddlers, barbers, tinkers, a boy to mind the geese.
 // It lands with whoever has no regular work. This is what ties the price level to the coin in people's pockets:
 // when savings pile up, odd jobs pay better, workshops must match them, and prices follow.
+// Where it has paid well for a while people settle into it and are no longer out of work. A grown-up island needs fewer hands
+// to feed and house itself, and this is where the rest go. A workshop that pays better can still win them back.
 export function oddJobs(w) {
   const pot = w.towns.map(() => 0), hands = w.towns.map(() => []);
   for (const h of w.H.values()) {
     pot[h.town] += h.treat;
-    for (const id of h.mem) { const p = w.P.get(id); if (!p.job && isAdult(w, p)) hands[h.town].push(h); }
+    for (const id of h.mem) { const p = w.P.get(id); if ((!p.job || p.job === JOB.trade) && isAdult(w, p)) hands[h.town].push([p, h]); }
   }
   for (const t of w.towns) {
     const n = hands[t.id].length, sum = Math.min(pot[t.id], n * t.wage * 1.5), share = pot[t.id] > 0 ? sum / pot[t.id] : 0;
@@ -136,7 +139,16 @@ export function oddJobs(w) {
     t._share = share; t._each = n ? sum / n : 0;
   }
   for (const h of w.H.values()) { const x = h.treat * w.towns[h.town]._share; h.cash -= x; h.spent += x; h.treat = x; w.day_.service += x; }
-  for (const t of w.towns) for (const h of hands[t.id]) { h.cash += t._each; h.earn += t._each; }
+  for (const t of w.towns) {
+    // A living: food for the day and as much again for the rest of life, and not too far behind a workshop's pay.
+    const living = Math.max(t.foodCost * 1.7, t.wage * 0.5);
+    t._crafts = 0;
+    for (const [p, h] of hands[t.id]) {
+      h.cash += t._each; h.earn += t._each;
+      if (p.job) { p.wage += (t._each - p.wage) * 0.1; if (t.odd < living * 0.7 && w.rng.chance(0.06)) quit(w, p); else t._crafts++; }
+      else if (t.odd > living && p.idle > 12 && w.rng.chance(0.08)) { p.job = JOB.trade; p.at = 0; p.wage = t._each; p.idle = p.res = 0; t._crafts++; }
+    }
+  }
 }
 
 export const homeCost = h => [10 + h.home * 8, 9 + h.home * 11];
@@ -157,7 +169,7 @@ export function live(w, h) {
   // Nothing left in the larder: the family gleans, forages and fishes off the rocks. The commons only stretch so far.
   if (left > 0.02) {
     let hands = 0;
-    for (const id of h.mem) { const p = w.P.get(id); if (isAdult(w, p)) hands += p.job ? 0.35 : 1; }
+    for (const id of h.mem) { const p = w.P.get(id); if (isAdult(w, p)) hands += p.job && p.job !== JOB.trade ? 0.35 : 1; }
     const got = Math.min(left, hands * 0.85 * t.wild); left -= got; eaten += got; t.gleaned += hands;
   }
   const fed = eaten / h.need;
@@ -292,13 +304,14 @@ export function weddings(w) {
   }
 }
 
-// Families with no work or not enough food look over the hill.
+// Families with no work or not enough food look over the hill. A barber can set up in the next town as well as here,
+// so a trade ties nobody down. Only being out of work for long makes a family give up on the island.
 export function migrate(w) {
   const rng = w.rng, pull = w.towns.map(t => (t.wage * (1 - t.unemp * 1.6)) / Math.max(0.5, t.foodCost) + t.mood * 0.02);
   for (const h of w.H.values()) {
     if (h.owns.length || !h.mem.length || w.day - h.since < 25) continue;
     let idle = 0, busy = 0, long = 0;
-    for (const id of h.mem) { const p = w.P.get(id); if (p.job === JOB.merchant) busy += 5; else if (p.job) busy++; else if (isAdult(w, p)) { idle++; long = Math.max(long, p.idle); } }
+    for (const id of h.mem) { const p = w.P.get(id); if (p.job === JOB.merchant) busy += 5; else if (p.job && p.job !== JOB.trade) busy++; else if (isAdult(w, p)) { idle++; long = Math.max(long, p.idle); } }
     const push = (idle > busy ? 0.012 : 0.0008) + (h.hunger > 20 ? 0.015 : 0);
     if (!rng.chance(push)) continue;
     let best = -1, bv = pull[h.town] * 1.12;

@@ -23,5 +23,7 @@ None yet. Add each one here with the date and the number of people who asked, an
 ## Known rough edges
 
 - Between a fifth and a quarter of merchants are idle at any time (seeds 1, 4 and 6 over ten years), and nothing on the map shows they are waiting for a better price.
+- After fifty years about one adult in ten is out of work, and another one in seven lives by a town trade. Demand for goods levels off once homes have five rooms and every public building stands. Something new to want (glass and paper, shares) is the cure, not more jobs by decree.
 - Population growth leans on arrivals by boat. Over the same ten years deaths outnumbered births on two of the three islands.
+- With the camera close, the ring around a selected town is as wide as a street. It should get thinner as the camera comes down.
 - On phones the open sheet leaves little room for the map. A half-height sheet would help.

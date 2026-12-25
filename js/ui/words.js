@@ -14,10 +14,13 @@ export const HOMES = ['One-room hut', 'Cottage', 'House', 'Good house', 'Large h
 export const TRADES = ['Farms', 'Fisheries', 'Lumber camps', 'Sheep farms', 'Mines', 'Quarries', 'Bakeries', 'Weavers', 'Smithies', 'Breweries'];
 export const tradeName = s => TRADES[s] || `${SECTORS[s].name}s`;
 
+const CRAFTS = ['barber', 'fiddler', 'tinker', 'storyteller', 'midwife', 'knife grinder', 'gardener', 'chimney sweep', 'letter writer', 'launderer', 'dancing teacher', 'ratcatcher'];
+export const crafts = (w, town) => { let n = 0; for (const p of w.P.values()) if (p.job === JOB.trade && w.H.get(p.hh)?.town === town) n++; return n; };
+
 export const fullName = (w, p) => `${p.n} ${w.H.get(p.hh)?.name || ''}`.trim();
 export function doing(w, p) {
   const h = w.H.get(p.hh), a = age(w, p), f = p.job === JOB.firm ? w.F.get(p.at) : null;
-  if (f) return `${SECTORS[f.sec].worker} at ${f.name}`; if (p.job === JOB.merchant) return 'merchant'; if (p.job === JOB.works) return 'on the public works crew';
+  if (f) return `${SECTORS[f.sec].worker} at ${f.name}`; if (p.job === JOB.merchant) return 'merchant'; if (p.job === JOB.works) return 'on the public works crew'; if (p.job === JOB.trade) return CRAFTS[p.id % CRAFTS.length];
   if (p.job === JOB.service) { const b = w.H.get(p.at); return b ? `keeps house for the ${b.name} family` : 'housekeeper'; }
   if (a < 4) return 'toddler'; if (a < ADULT) return 'child'; if (a >= OLD) return 'retired';
   const own = h && h.owns.length && h.mem.find(id => { const q = w.P.get(id), b = age(w, q); return !q.job && b >= ADULT && b < OLD; }) === p.id ? w.F.get(h.owns[0]) : null; return own ? `runs ${own.name}` : 'looking for work';

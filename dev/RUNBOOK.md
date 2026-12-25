@@ -8,6 +8,8 @@ Artifact: `26f2a2ec-8ef4-4482-8699-4d7e346c7f6a`, https://claude.ai/artifact/5ow
 
 The tools for it start with `mcp__claude-artifacts__`. In a new session most of them have to be loaded by name first.
 
+A scheduled task starts a new session for this every Thursday. Starting that task by hand gives a real weekly update too: words added to a manual start do not reach the session, so it cannot be told to only rehearse.
+
 ## 1. Get the source
 
 1. `get_artifact` for the live version id and who it is shared with (`read`). `list_files` for the paths and sums.
@@ -63,11 +65,12 @@ If the bundle cannot be read, fetch every path from `list_files` with `read_file
 | `node dev/tests/run.mjs` | 1 min | Rules above, every lever and event. All must pass. |
 | `node dev/tests/smoke.mjs` | 1 min | The real page in a browser: pages, taps, saves, account saves, phone layout, broken cases. All must pass. |
 | `node dev/tests/soak.mjs --seeds 8 --years 20` | 1 min | Balance. All islands healthy, or a reason in the log and a changed limit. |
-| `node dev/tests/scenarios.mjs` | 1 min | Doing nothing loses, a sensible plan wins. A new scenario needs plans in this file. |
+| `node dev/tests/soak.mjs --seeds 4 --years 60` | 1 min | The long view. A slow climb hides in a 20-year average. Run it when jobs, pay, births or demand change, and at every upkeep release. |
+| `node dev/tests/scenarios.mjs` | 1 min | Doing nothing loses, a sensible plan wins, over four games a plan. A new scenario needs plans in this file. |
 | `node dev/tools/tour.mjs out.png wide light 60 island,market,town` | 20 s | Pictures of the pages. Also `phone` and `dark`. |
 | `node dev/tools/shot.mjs game out.png "sf.game.skip(60)" 1280 800` | 15 s | One picture after running any script. `window.sf` has the game, panel and host. |
 
-The first four use every core. Run them one after another, or a slow page will fail a test that is fine.
+The first five use every core. Run them one after another, or a slow page will fail a test that is fine.
 
 `dev/tests/saves/` holds a save from every release that changed what a save contains, and the suite opens them all. When a release adds a column or a new kind of thing to the save, run `node dev/tools/keep-save.mjs` before publishing it.
 

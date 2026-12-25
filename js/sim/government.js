@@ -64,7 +64,7 @@ export function govern(w) {
   }
   if (n < jobs) {
     const idle = [];
-    for (const h of w.H.values()) if (!h.owns.length) for (const id of h.mem) { const p = w.P.get(id); if (!p.job && p.idle > 1 && isAdult(w, p)) idle.push(p); }
+    for (const h of w.H.values()) if (!h.owns.length) for (const id of h.mem) { const p = w.P.get(id); if (((!p.job && p.idle > 1) || (p.job === JOB.trade && w.towns[h.town].odd < wage)) && isAdult(w, p)) idle.push(p); }
     w.rng.shuffle(idle);
     for (const p of idle.slice(0, Math.min(jobs - n, 6))) { p.job = JOB.works; p.at = 0; p.wage = wage; p.idle = 0; }
   }

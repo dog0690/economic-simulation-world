@@ -185,7 +185,7 @@ export function plan(w, f) {
   f.want = clamp(want, waiting ? 0 : 1, s.cap); f.margin = margin; f.stock = stock;
   f.loss = margin < -0.35 && !waiting ? f.loss + 1 : Math.max(0, f.loss - 1);
   // Pay follows both the going rate in town and what the work here is worth. When hands are idle the going rate slips.
-  const fair = 0.5 * Math.max(t.wage, t.odd * 0.95) * (1 + clamp((0.06 - t.unemp) * 0.35, -0.1, 0.02)) + 0.5 * 0.87 * worth / pieceRate(use);
+  const fair = 0.5 * Math.max(t.wage, t.odd * 0.95) * (1 + clamp((0.06 - t.slack) * 0.35, -0.1, 0.02)) + 0.5 * 0.87 * worth / pieceRate(use);
   let k = 1 + clamp(fair / f.wage - 1, -0.3, 0.3) * 0.22;
   if (f.want > L && margin > 0.08) k += 0.012;
   f.wage = clamp(f.wage * k, Math.max(0.2, t.wage * 0.5, w.policy.minWage), Math.max(t.wage * 1.8, w.policy.minWage));
@@ -281,7 +281,7 @@ export function found(w) {
     if (w.day - t.lastFound < 5 || !rng.chance(0.3)) continue;
     const odds = [];
     // A founder asks around first. When workshops already outbid each other for hands, only an outstanding trade is worth starting.
-    const bar = vacant[t.id] > t.jobless + 1.5 ? 1.2 : t.unemp < 0.03 ? 0.45 : 0.2;
+    const bar = vacant[t.id] > t.spare + 1.5 ? 1.2 : t.slack < 0.03 ? 0.45 : 0.2;
     for (let s = 0; s < NS; s++) { const r = prospects(w, t, s); if (r > bar) odds.push([s, r]); }
     if (!odds.length) continue;
     odds.sort((a, b) => b[1] - a[1]);
@@ -311,7 +311,7 @@ function charter(w, t, sec, stake) {
 
 // --- Jobs ---
 export function jobs(w) {
-  const rng = w.rng, open = w.towns.map(() => []), idle = w.towns.map(() => []), force = w.towns.map(() => 0);
+  const rng = w.rng, open = w.towns.map(() => []), idle = w.towns.map(() => []), own = w.towns.map(() => []), force = w.towns.map(() => 0);
   for (const f of w.F.values()) if (f.state === OPEN && f.crew.length < f.want) open[f.town].push(f);
   for (const h of w.H.values()) {
     let master = h.owns.length > 0; // running a workshop is a job in itself
@@ -319,16 +319,22 @@ export function jobs(w) {
     const p = w.P.get(id), a = age(w, p);
     if (a < ADULT || a >= OLD) continue;
     force[h.town]++;
-    if (!p.job && master) { master = false; continue; }
+    if (master && (!p.job || p.job === JOB.trade)) { if (p.job) quit(w, p); master = false; continue; }
     if (!p.job) { p.idle++; idle[h.town].push(p); }
+    else if (p.job === JOB.trade) own[h.town].push(p);
     else if (open[h.town].length && p.job !== JOB.merchant && rng.chance(p.job === JOB.firm ? 0.04 : 0.25)) look(w, p, open[h.town], 2);
     }
   }
   for (const t of w.towns) {
     rng.shuffle(idle[t.id]);
     for (const p of idle[t.id]) if (open[t.id].length) look(w, p, open[t.id], 4);
-    const left = idle[t.id].filter(p => !p.job).length;
-    t.force = force[t.id]; t.jobless = left; t.unemp += (left / Math.max(1, force[t.id]) - t.unemp) * 0.15;
+    // Barbers and fiddlers take a steady place on the same terms as anyone without one, so they count as hands to be had when pay is set (slack, spare).
+    // Leave them out and workshops have to outbid them, and bread goes up with it.
+    rng.shuffle(own[t.id]);
+    for (const p of own[t.id]) if (open[t.id].length) look(w, p, open[t.id], 4);
+    const left = idle[t.id].filter(p => !p.job).length, all = Math.max(1, force[t.id]);
+    t.force = force[t.id]; t.jobless = left; t.spare = left + own[t.id].filter(p => p.job === JOB.trade).length;
+    t.unemp += (left / all - t.unemp) * 0.15; t.slack += (t.spare / all - t.slack) * 0.15;
     let s = 0, c = 0;
     for (const f of w.F.values()) if (f.town === t.id && f.state === OPEN && f.crew.length) { s += f.wage * f.crew.length; c += f.crew.length; }
     if (c) t.wage += (s / c - t.wage) * 0.2;
@@ -346,7 +352,7 @@ function look(w, p, open, tries) {
   }
   if (!best) return;
   const t = w.towns[best.town];
-  if (!p.job) { const floor = Math.max(t.foodCost * 0.7, t.odd * 0.85, p.res * Math.max(0, 1 - p.idle * 0.02)); if (best.wage < floor && (p.idle < 40 || best.wage < t.odd * 0.7)) return; }
+  if (!p.job || p.job === JOB.trade) { const floor = Math.max(t.foodCost * 0.7, t.odd * 0.85, p.res * Math.max(0, 1 - p.idle * 0.02)); if (best.wage < floor && (p.idle < 40 || best.wage < t.odd * 0.7)) return; }
   else if (best.wage < p.wage * 1.08) return;
   quit(w, p);
   p.job = JOB.firm; p.at = best.id; p.wage = best.wage; best.crew.push(p.id);
@@ -368,7 +374,7 @@ export function service(w) {
     staff.delete(boss.id);
     if (n < want && w.rng.chance(0.2)) {
       const idle = [];
-      for (const h of w.H.values()) if (h.town === boss.town && h !== boss) for (const id of h.mem) { const p = w.P.get(id); if (!p.job && isAdult(w, p) && !h.owns.length) idle.push(p); }
+      for (const h of w.H.values()) if (h.town === boss.town && h !== boss) for (const id of h.mem) { const p = w.P.get(id); if ((!p.job || (p.job === JOB.trade && t.odd < wage)) && isAdult(w, p) && !h.owns.length) idle.push(p); }
       if (idle.length) { const p = w.rng.pick(idle); p.job = JOB.service; p.at = boss.id; p.wage = wage; p.idle = 0; }
     }
   }

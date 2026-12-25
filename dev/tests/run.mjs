@@ -10,6 +10,8 @@ import { generate } from '../../js/sim/worldgen.js';
 import { pack, unpack, encode, decode } from '../../js/sim/save.js';
 import { trigger } from '../../js/sim/events.js';
 import { mintNow, giveOut } from '../../js/sim/government.js';
+import { JOB, isAdult, quit, oddJobs } from '../../js/sim/people.js';
+import { jobs, newFirm } from '../../js/sim/firms.js';
 import { GOODS, G, SECTORS, S, EVENTS, SCENARIOS, MILESTONES, PUBLIC, IDEAS, TOWN_KINDS } from '../../js/sim/data.js';
 
 const need = (ok, why) => { if (!ok) throw new Error(why); };
@@ -82,6 +84,22 @@ const TESTS = {
     const files = fs.readdirSync(new URL('./saves/', import.meta.url)).filter(f => f.endsWith('.txt')); need(files.length, 'no stored saves to open');
     for (const f of files) { const w = unpack(await decode(fs.readFileSync(new URL(`./saves/${f}`, import.meta.url), 'utf8'))), people = w.P.size; run(w, 90, true); need(people > 100 && w.P.size > 100, `${f} opens as an empty island`); need(Math.abs(w.audit()) < 1e-5, `${f} loses coin: ${w.audit()}`); need([w.stat.cpi, w.stat.mood, w.stat.gdp, w.supply].every(Number.isFinite), `${f} has numbers that make no sense`); }
     return files.map(f => f.replace('.txt', '')).join(', ');
+  },
+  'the price figure moves gently'() {
+    // Prices in one town may leap. The figure for the whole island may not, unless something has really happened.
+    let worst = 0, wild = 0, n = 0;
+    for (const seed of [1, 3, 6]) { const w = new World({ seed, warm: 240 }); let last = 0; for (let i = 0; i < 480; i++) { w.step(true); const c = w.stat.cpi, j = last ? Math.abs(c / last - 1) : 0; last = c; n++; worst = Math.max(worst, j); if (j > 0.05) wild++; } }
+    const r = `${(worst * 100).toFixed(1)}% at most in a day, ${wild} of ${n} days over 5%`; need(worst < 0.15 && wild / n < 0.015, r); return r;
+  },
+  'town trades come with money and go without it'() {
+    // The same mornings over and over with nobody hiring. All that changes is how much the town spends on itself.
+    const w = run(new World({ seed: 5, warm: 240 }), 30), some = [...w.P.values()].filter(p => isAdult(w, p) && p.job !== JOB.merchant && !w.H.get(p.hh).owns.length).slice(0, 60), count = () => some.filter(p => p.job === JOB.trade).length;
+    for (const p of some) { quit(w, p); p.idle = 30; }
+    const days = (n, share) => { for (let i = 0; i < n; i++) { for (const h of w.H.values()) h.treat = h.cash * share; oddJobs(w); } };
+    days(60, 0.05); const rich = count(); jobs(w); const out = w.towns.reduce((n, t) => n + t.jobless, 0); days(60, 0.0002); const poor = count(), r = `${rich} of ${some.length} with coin to spare, ${poor} without`;
+    need(rich > some.length * 0.8 && poor < some.length * 0.2, r); need(out < some.length * 0.5, `${out} still counted as out of work`); need(Math.abs(w.audit()) < 1e-5, `coin off by ${w.audit()}`);
+    const p = some.find(p => w.P.has(p.id) && w.H.get(p.hh).mem.filter(id => isAdult(w, w.P.get(id))).length === 1), h = w.H.get(p.hh); quit(w, p); p.job = JOB.trade;
+    need(SECTORS.some((_, s) => newFirm(w, s, h.town, h, 0)), 'nowhere to build'); jobs(w); need(!p.job, 'a barber who opened a workshop still cuts hair instead of running it'); return r;
   },
   'every event runs in every town'() {
     const w = new World({ seed: 9, warm: 240 });

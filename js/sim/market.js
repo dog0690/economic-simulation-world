@@ -12,6 +12,7 @@ export function newMarket(price) {
   return {
     p: price, e5: price, e30: price, e120: price,   // last price, then slower and slower averages
     q: 0, vol: 0, dem: 0, sup: 0, unmet: 0, dry: 0, // today's trade, averages of trade, demand and supply, days without a sale
+    see: price, wt: 1,                              // for the island average only: a calmer price, and how much this town counts
     bids: [], asks: [], book: null,
     ph: new Float32Array(DAYS_KEPT).fill(price), vh: new Float32Array(DAYS_KEPT),
   };
@@ -98,6 +99,9 @@ export function clearMarket(w, town, g) {
     } else if (asks.length && asks[0].p < m.p) P = m.p + (asks[0].p - m.p) * 0.1;
   }
   m.p = P; m.q = traded; m.unmet = short;
+  // A handful of units at a freak price says little about what things cost, so on a thin day the island average hardly listens.
+  // Buyers and sellers do: slow their prices down as well and a falling market gets stuck.
+  m.see += (P - m.see) * 0.28 * (traded > 0 ? clamp(traded / (m.vol * 0.5 + 1e-9), 0.15, 1) : 1);
   m.e5 += (P - m.e5) * 0.28; m.e30 += (P - m.e30) * 0.05; m.e120 += (P - m.e120) * 0.0125;
   m.vol += (traded - m.vol) * 0.15; m.dem += (want - m.dem) * 0.15; m.sup += (have - m.sup) * 0.15;
   m.ph[day] = P; m.vh[day] = traded;

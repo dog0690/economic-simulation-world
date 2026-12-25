@@ -26,8 +26,8 @@ const P_COLS = ['id', 'n', 'hh', 'born', 'job', 'at', 'wage', 'idle', 'res'];
 const H_COLS = ['id', 'name', 'town', 'lot', 'cash', 'inc', 'earn', 'spent', 'home', 'pileT', 'pileS', 'hunger', 'cold', 'mood', 'since', 'thrift', 'drive', 'need', 'grown', 'sick', 'ill', 'immune', 'goods', 'treat', 'exp', 'mem', 'owns', 'log'];
 const F_COLS = ['id', 'sec', 'town', 'site', 'owner', 'name', 'cash', 'want', 'wage', 'state', 'day', 'unit', 'made', 'soldToday', 'sales', 'rev', 'revE', 'costE', 'profit', 'y', 'util', 'margin', 'stock', 'owed', 'broke', 'idle', 'lean', 'loss', 'top', 'crew'];
 const M_COLS = ['id', 'owner', 'person', 'name', 'cash', 'cap', 'at', 'from', 'to', 'st', 'days', 'plan', 'aim', 'route', 'leg', 'd', 'gain', 'last', 'trips', 'col'];
-const T_COLS = ['fish', 'wage', 'unemp', 'force', 'jobless', 'foodCost', 'pop', 'mood', 'hungry', 'lastFound', 'homes', 'wild', 'gleaned', 'built', 'odd', 'room'];
-const K_COLS = ['p', 'e5', 'e30', 'e120', 'q', 'vol', 'dem', 'sup', 'unmet', 'dry'];
+const T_COLS = ['fish', 'wage', 'unemp', 'slack', 'force', 'jobless', 'spare', 'foodCost', 'pop', 'mood', 'hungry', 'lastFound', 'homes', 'wild', 'gleaned', 'built', 'odd', 'room'];
+const K_COLS = ['p', 'e5', 'e30', 'e120', 'q', 'vol', 'dem', 'sup', 'unmet', 'dry', 'see', 'wt'];
 const W_COLS = ['day', 'epoch', 'nextId', 'policy', 'events', 'news', 'done', 'fateRate', 'coldMul', 'money', 'tally', 'cool', 'fedDays', 'stat', 'cpiBase', 'goal', 'topId', 'replot', 'plotted', 'worksCrew', 'wage'];
 
 // Round the running world to what the save will hold. Fractions of a coin shaved off along the way go to the treasury.
@@ -93,10 +93,11 @@ export function unpack(s) {
   w.gov = { ...w.gov, ...structuredClone(s.gov), yards }; s.gov.yards.forEach((y, i) => { yards[i].cash = y.cash; yards[i].inv = slice(y.inv, 0, s.ng, NG); });
   w.towns.forEach((t, i) => {
     for (const c of T_COLS) if (s.T[c]) t[c] = s.T[c][i];
+    if (!s.T.slack) { t.slack = t.unemp; t.spare = t.jobless; }
     s.T.ore[i].forEach((x, j) => { if (t.ore[j]) t.ore[j].left = x; });
     t.mk = GOODS.map((g, j) => {
       const m = newMarket(g.base * (w.wage / 10));
-      if (j < s.ng) { const n = i * s.ng + j; for (const c of K_COLS) if (s.K[c]) m[c] = s.K[c][n]; m.ph = undelta(s.K.ph[n]); m.vh = Float32Array.from(s.K.vh[n], x => x / 2); }
+      if (j < s.ng) { const n = i * s.ng + j; for (const c of K_COLS) if (s.K[c]) m[c] = s.K[c][n]; m.ph = undelta(s.K.ph[n]); m.vh = Float32Array.from(s.K.vh[n], x => x / 2); if (!s.K.wt) { m.see = m.e5; m.wt = m.dry > 10 ? 0.05 : 1; } }
       return m;
     });
   });

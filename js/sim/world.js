@@ -70,7 +70,7 @@ export class World {
       t.talent[gift] = 1.14; t.gift = gift;
       t.fish = t.fishK; t.ore = t.sites[S.mine].map(q => ({ left: 9000 + q.q * 9000, full: 9000 + q.q * 9000 }));
       for (const q of t.sites[S.lumber]) q.patch = this.patch(q.x, q.z);
-      Object.assign(t, { wage: 10, unemp: 0.1, force: 0, jobless: 0, foodCost: 3.6, pop: 0, mood: 60, hungry: 0, lastFound: 0, spend: 1, fairMul: 1, moodAdd: 0, homes: 0, wild: 0.8, gleaned: 0, built: 0, odd: 0, room: 1 });
+      Object.assign(t, { wage: 10, unemp: 0.1, slack: 0.1, force: 0, jobless: 0, spare: 0, foodCost: 3.6, pop: 0, mood: 60, hungry: 0, lastFound: 0, spend: 1, fairMul: 1, moodAdd: 0, homes: 0, wild: 0.8, gleaned: 0, built: 0, odd: 0, room: 1 });
     }
     for (const e of this.edges) { e.level = 0; e.traffic = 0; }
     // Goods carried between towns lately, by good, from and to. Only for show.
@@ -202,11 +202,11 @@ export class World {
     this.tallyUp();
   }
 
-  // Newcomers arrive when the island is doing well enough to be talked about.
+  // Newcomers arrive when the island is doing well enough to be talked about, and short of hands. Barbers do not count as a shortage.
   settle() {
     if (this.day % 10 || this.day < 200) return;
-    const s = this.stat;
-    if (s.mood > 58 && s.unemp < 0.07 && s.hungry < 0.03 && this.rng.chance(0.07)) trigger(this, 'ship');
+    const s = this.stat, slack = this.towns.reduce((n, t) => n + t.slack * t.force, 0) / Math.max(1, this.towns.reduce((n, t) => n + t.force, 0));
+    if (s.mood > 58 && slack < 0.07 && s.hungry < 0.03 && this.rng.chance(0.07)) trigger(this, 'ship');
   }
 
   regrow(days) {
@@ -256,7 +256,8 @@ export class World {
     }
     for (let g = 0; g < NG; g++) {
       let s = 0, c = 0;
-      for (const t of this.towns) { const q = (t.pop + 5) * (t.mk[g].dry > 10 ? 0.05 : 1); s += t.mk[g].e5 * q; c += q; }
+      // A price counts for as long as people can buy at it. A town that runs out fades from the average, and back in when it sells again.
+      for (const t of this.towns) { const m = t.mk[g]; m.wt += ((m.dry > 4 ? 0.05 : 1) - m.wt) * 0.08; const q = (t.pop + 5) * m.wt; s += m.see * q; c += q; }
       this.avg[g] = s / c; this.avgHist[g][i] = this.avg[g];
     }
     this.wage = force ? wage / force : this.wage;
@@ -303,6 +304,7 @@ export class World {
     for (const t of this.towns) {
       if (t.hungry > 0.2 && cool('hu' + t.id, 45)) this.say('hunger', 3, `One in ${Math.max(2, Math.round(1 / t.hungry))} people in ${t.name} is going hungry`, t.id);
       if (t.unemp > 0.24 && t.force > 12 && cool('un' + t.id, 80)) this.say('idle', 2, `${Math.round(t.unemp * 100)}% of workers in ${t.name} have no job`, t.id);
+      if (t._crafts > 5 && cool('cr' + t.id, 1e6)) this.say('craft', 2, `${t.name} can afford its own barbers, fiddlers and storytellers`, t.id);
       if (t.fishK && t.fish < t.fishK * 0.28 && cool('fi' + t.id, 160)) this.say('fish', 2, `Nets are coming up light off ${t.name}. The waters are overfished`, t.id);
     }
     if (this.day_.starved && cool('st', 20)) this.say('starve', 3, 'Hunger has claimed a life on the island');

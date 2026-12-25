@@ -6,7 +6,7 @@ import { age, foodDays } from '../sim/people.js';
 import { el, live, list, watch, whole, price, coin, pct, plural, cap, and } from './dom.js';
 import { icon, goodIcon } from './icons.js';
 import { bars } from './charts.js';
-import { roof, day, moodWord, HOMES, fullName, doing, load, errand, health } from './words.js';
+import { roof, day, moodWord, HOMES, fullName, doing, crafts, load, errand, health } from './words.js';
 import { dot, go, fact, meter } from './parts.js';
 import { projectLine } from './pages.js';
 
@@ -24,7 +24,7 @@ export const LOOK = {
       title: t.name, sub: [dot(roof(t)), t.label], color: roof(t), body: [
         el('div.facts', fact('People', () => whole(t.pop)), fact('Mood', () => moodWord(t.mood)), fact('Out of work', () => pct(t.unemp)), fact('Pay', () => `${price(t.wage)} f a day`), fact('A day of food', () => `${price(t.foodCost)} f`), fact('Going hungry', () => pct(t.hungry))),
         el('p', live(() => { const a = trade(true).map(([g]) => GOODS[g].name.toLowerCase()), b = trade(false).map(([g]) => GOODS[g].name.toLowerCase()); return a.length && b.length ? `Sells ${and(a)} to other towns and buys in ${and(b)}.` : a.length ? `Sells ${and(a)} to other towns.` : b.length ? `Buys in ${and(b)}.` : 'Trades next to nothing with other towns.'; })),
-        el('p.quiet', live(() => (t.built ? `Has a ${and(PUBLIC.slice(0, t.built).map(p => p.name))}. ` : 'No public buildings yet. ') + (t.built < PUBLIC.length ? `Next in line: a ${PUBLIC[t.built].name}.` : 'It has everything.'))),
+        el('p.quiet', live(() => (t.built ? `Has a ${and(PUBLIC.slice(0, t.built).map(p => p.name))}. ` : 'No public buildings yet. ') + (t.built < PUBLIC.length ? `Next in line: a ${PUBLIC[t.built].name}.` : 'It has everything.') + (n => (n > 1 ? ` ${n} people live by a trade of their own, as barbers, fiddlers and the like.` : ''))(crafts(w, id)))),
         el('h3', 'Prices against the island'), bars(() => GOODS.map((g, i) => { const r = t.mk[i].e5 / w.avg[i]; return { id: i, name: g.name, v: Math.min(2.4, r), text: price(t.mk[i].e5), on: r > 1.25, sub: r > 1.25 ? `${Math.round(r * 100 - 100)}% dearer` : r < 0.8 ? `${Math.round(100 - r * 100)}% cheaper` : '' }; }), { title: 'Prices here', pick: g => { ui.state.good = g; ui.state.town = id; ui.open('market'); } }),
         el('h3', 'Workshops'), list(el('div.rows'), () => firms().map(f => f.id), fid => workRow(ui, w, w.F.get(fid)), 'No workshops at all.'),
       ],

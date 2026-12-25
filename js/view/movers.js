@@ -14,7 +14,7 @@ import { hash, doorOf, gate } from './land.js';
 
 const PACE = 9.6; // map units walked per hour on the clock you see
 const HOODS = ['#cf4a33', '#3f8fb8', '#e2a72e', '#6f9b3c', '#8a5a92', '#efe5cf'].map(hex);
-const WORK = SECTORS.map(s => hex(s.color)), IDLE = hex('#8d8272'), KID = hex('#efc34f'), ELDER = hex('#a9a59c'), CREW = hex('#e0702e'), MAID = hex('#f2ece0');
+const WORK = SECTORS.map(s => hex(s.color)), IDLE = hex('#8d8272'), KID = hex('#efc34f'), ELDER = hex('#a9a59c'), CREW = hex('#e0702e'), MAID = hex('#f2ece0'), CRAFT = hex('#a2549b');
 
 export class Movers {
   constructor(scene, w, ground, towns, paths) {
@@ -90,6 +90,8 @@ export class Movers {
       if (spot) { let T = walk(6 + r(1), P.between(h.town, home, hk, spot, 'W' + Math.round(spot[0] * 2) + '.' + Math.round(spot[1] * 2)), false); T = stay(T, 16 + r(2), spot[0], spot[1], spot[2], false); walk(T, P.between(h.town, home, hk, spot, 'W' + Math.round(spot[0] * 2) + '.' + Math.round(spot[1] * 2)), true); }
     } else if (p.job === JOB.service) {
       q.col = MAID; const b = w.H.get(p.at), l = b && b.town === h.town && b.lot >= 0 ? t.lots[b.lot] : null; if (l) { const path = P.between(h.town, home, hk, doorOf(l), 'L' + b.lot); walk(6 + r(1), path, false); const T = walk(11 + r(2), P.toSquare(h.town, ...doorOf(l), 'L' + b.lot), false); stay(T, T + 1.2, t.x, t.z, 2.7, true); walk(T + 1.2, P.toSquare(h.town, ...doorOf(l), 'L' + b.lot), true); walk(18 + r(3), path, true); }
+    } else if (p.job === JOB.trade) {
+      q.col = CRAFT; const T = walk(7 + r(1) * 2, toSq(), false); stay(T, fair ? 22 : 16.5 + r(2) * 2, t.x, t.z, 2.7, true); walk(fair ? 22 : 16.5 + r(2) * 2, toSq(), true);
     } else {
       q.col = a < ADULT ? KID : a >= OLD ? ELDER : IDLE; const go = a < ADULT ? 0.75 : a >= OLD ? 0.6 : 0.85;
       if (r(1) < go || fair) { let T = walk((a < ADULT ? 8 : 7.5) + r(2) * 3, toSq(), false); T = stay(T, fair ? 21 + r(4) * 1.5 : T + 2 + r(3) * 4.5, t.x, t.z, 2.7, true); walk(T, toSq(), true); }

@@ -139,7 +139,7 @@ export function fate(game, ui) {
 }
 
 // --- News ---
-const SIGN = { drought: 'sun', bumper: 'sun', storms: 'rain', freeze: 'snow', plague: 'warn', fire: 'warn', bandits: 'warn', rob: 'warn', gold: 'star', fair: 'star', idea: 'star', ship: 'people', pop: 'people', leave: 'people', end: 'people', open: 'market', close: 'market', up: 'market', down: 'market', rich: 'treasury', mint: 'treasury', gift: 'treasury', built: 'home', road: 'home', hunger: 'warn', starve: 'warn', idle: 'people', fish: 'warn', mark: 'star', goal: 'star', over: 'check', start: 'island' };
+const SIGN = { drought: 'sun', bumper: 'sun', storms: 'rain', freeze: 'snow', plague: 'warn', fire: 'warn', bandits: 'warn', rob: 'warn', gold: 'star', fair: 'star', idea: 'star', ship: 'people', pop: 'people', craft: 'people', leave: 'people', end: 'people', open: 'market', close: 'market', up: 'market', down: 'market', rich: 'treasury', mint: 'treasury', gift: 'treasury', built: 'home', road: 'home', hunger: 'warn', starve: 'warn', idle: 'people', fish: 'warn', mark: 'star', goal: 'star', over: 'check', start: 'island' };
 export const sign = n => SIGN[n.t] || 'news';
 export const target = (w, n) => { if ((n.t === 'open' || n.t === 'close') && w.F.has(n.ref)) return { type: 'firm', id: n.ref }; if (n.t === 'rich' && w.H.has(n.ref)) return { type: 'home', id: n.ref }; return n.town !== undefined && n.town >= 0 ? { type: 'town', id: n.town } : null; };
 export function news(game, ui) {
