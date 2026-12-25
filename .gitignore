@@ -1,0 +1,12 @@
+# Written by dev/tools/pack.mjs: the whole source in one file, for the hosted game
+dev/bundle.json
+dev/previous.json
+
+# Never belongs here
+node_modules/
+.env
+.env.*
+*.pem
+*.key
+*.log
+.DS_Store

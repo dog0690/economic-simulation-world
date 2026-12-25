@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Small fortunes</title>
+<meta name="claude:search" content="Small fortunes is an economic simulation game on a 3D island. About 450 villagers work, trade and raise families in six towns, and every price comes from real bids and offers in the markets. Players watch, follow families and merchants, set taxes and public works, strike coin, or call down droughts and gold rushes. It looks like a bright low-poly toy diorama with day, night and seasons. A world simulator, god game and economy sandbox.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Asap:wght@400..700&family=Sansita:wght@700;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="cover">
+<canvas id="map" tabindex="0" aria-label="The island. Drag to move, scroll or pinch to zoom, and tap anything to see more. The arrow keys, plus and minus work too."></canvas>
+<div id="labels"></div>
+<header id="plate" class="hud">
+  <div id="sign"><strong>Small fortunes</strong><span id="date"></span></div>
+  <div id="chips"></div>
+  <claude-people></claude-people>
+</header>
+<div id="stats" class="hud"></div>
+<div id="corner" class="hud"></div>
+<div id="toasts" class="hud" role="log" aria-live="polite"></div>
+<div id="deck" class="hud"><div id="speed" role="group" aria-label="Speed"></div><div id="ticker"></div></div>
+<nav id="tabs" class="hud" aria-label="Pages"></nav>
+<section id="panel" class="hud" hidden></section>
+<div id="hover" hidden></div>
+<main id="cover">
+  <h1>Small fortunes</h1>
+  <p id="pitch">Six towns, one island and an economy nobody scripts. People bake, fish, haul and haggle, and every price comes from what they are willing to pay. Set the taxes, call down a drought, or follow one family and see how they do.</p>
+  <div id="loading"><div id="bar"><i></i></div><p id="step">Fetching the map</p></div>
+  <div id="start" hidden></div>
+</main>
+<noscript>Small fortunes needs JavaScript to run.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

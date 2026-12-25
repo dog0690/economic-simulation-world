@@ -1,0 +1,10 @@
+{
+  "name": "small-fortunes",
+  "private": true,
+  "type": "module",
+  "description": "A living island economy in the browser. See dev/RUNBOOK.md before changing anything.",
+  "scripts": {
+    "test": "node dev/tests/run.mjs",
+    "soak": "node dev/tests/soak.mjs"
+  }
+}

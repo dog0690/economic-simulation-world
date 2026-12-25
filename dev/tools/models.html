@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<title>Model sheet</title>
+<style>html,body{margin:0;height:100%;background:#7fb4ac;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.159.0/three.min.js"></script>
+<script type="module">
+// Every model in a grid, for checking shapes by eye. Add #night to see the lights, #snow for winter, or #name,name for a close look.
+const T = THREE, { MODEL_NAMES, model } = await import('../../js/view/models.js'), { U, Pool, place, solidMat } = await import('../../js/view/kit.js');
+const tags = location.hash.slice(1).split(',').filter(Boolean), only = tags.filter(t => MODEL_NAMES.includes(t)), names = only.length ? only : MODEL_NAMES;
+if (tags.includes('night')) U.uNight.value = 1; if (tags.includes('snow')) { U.uSnow.value = 1; U.uLeafSize.value = 0.62; U.uLeafA.value.set('#7a6a58'); U.uLeafB.value.set('#8d7a63'); } U.uClouds.value = -5;
+const r = new T.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+r.setSize(innerWidth, innerHeight); r.setPixelRatio(devicePixelRatio); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
+const s = new T.Scene(); s.background = new T.Color(tags.includes('night') ? '#16303c' : '#8fbf9a');
+const k = tags.includes('night') ? 0.16 : 1, sun = new T.DirectionalLight('#fff0d0', 2.6 * k); sun.position.set(-9, 14, 10); sun.castShadow = true; Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, far: 60 }); sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; s.add(sun, new T.HemisphereLight('#d6ecff', '#8a7a55', 1.5 * k));
+const ground = new T.Mesh(new T.PlaneGeometry(200, 200), new T.MeshLambertMaterial({ color: '#8fb36a' })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; s.add(ground);
+const big = new Set(['farm', 'pasture', 'mine', 'quarry', 'lumber', 'fishery', 'harbour']), cols = Math.max(1, Math.round(Math.sqrt(names.length * innerWidth / innerHeight * 0.8))), small = { person: 3.2, sheep: 3, crate: 3.5, lamp: 1.6, stall: 1.8, gull: 2.4, boat: 1.8, cart: 1.6, load: 1.6, flame: 1.6, puff: 0.8, sails: 0.9, pileTimber: 1.6, pileStone: 1.8, bush: 1.8 };
+names.forEach((n, i) => { const p = new Pool(s, model(n), { cap: 1 }), x = (i % cols - (cols - 1) / 2) * 3.1, z = (Math.floor(i / cols) - (Math.ceil(names.length / cols) - 1) / 2) * 3.3, c = new T.Color(['#cf4a33', '#5c7486', '#d99a2b', '#7a5238', '#8a5a92', '#2b8a94'][i % 6]); p.begin(); p.add(place(x, ['ship', 'boat', 'gull', 'sails', 'pier'].includes(n) ? 0.5 : 0, z, 0.5, (big.has(n) ? 0.5 : 1) * (small[n] || 1)), c.r, c.g, c.b); p.end(); });
+const rows = Math.ceil(names.length / cols), cam = new T.PerspectiveCamera(24, innerWidth / innerHeight, 0.1, 400), W = Math.max(cols * 3.1 / cam.aspect, rows * 3.3 * 0.86) + 0.6, d = W / 2 / Math.tan(12 * Math.PI / 180); cam.position.set(0, d * 0.72, d * 0.74); cam.lookAt(0, 0.3, 0);
+void solidMat; r.render(s, cam); document.title = 'ready ' + r.info.render.triangles; window.tris = Object.fromEntries(names.map(n => [n, model(n).attributes.position.count / 3]));
+</script>

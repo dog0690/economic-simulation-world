@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<title>Scene check</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#0d5c70}canvas{display:block;width:100%;height:100%}</style>
+<canvas id="c" tabindex="0"></canvas>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.159.0/three.min.js"></script>
+<script type="module">
+// The renderer on its own, with no interface. Options go in the hash: seed=3&days=1200&hour=16&x=76&z=76&dist=200&yaw=0.3&town=0&event=storms
+const o = Object.fromEntries(new URLSearchParams(location.hash.slice(1))), num = (k, d) => (o[k] === undefined ? d : +o[k]);
+const { World } = await import('../../js/sim/world.js'), { View } = await import('../../js/view/view.js'), { trigger } = await import('../../js/sim/events.js');
+const t0 = performance.now(), w = new World({ seed: num('seed', 1), warm: 240 }), t1 = performance.now(); for (let i = 0; i < num('days', 0); i++) w.step(true); if (o.event) { for (const e of o.event.split(',')) trigger(w, e); w.step(false); w.step(false); }
+const t2 = performance.now(), v = new View(document.getElementById('c'), { quality: num('q', 1) }); v.fixed = true; v.load(w); const t3 = performance.now(); if (o.event?.includes('fire')) { trigger(w, 'fire', num('town', 0)); }
+v.sky.hour = num('hour', 14); v.sky.hold = num('hour', 14); const t = o.town !== undefined ? w.towns[+o.town] : null; const g = v.rig.goal; v.rig.fly(num('x', t ? t.x : g.x), num('z', t ? t.z : g.z), num('dist', g.dist), num('yaw', 0.35)); v.rig.goal.tilt = num('tilt', 0); v.rig.jump();
+for (let i = 0; i < num('warm', 12); i++) { v.frame(1, 0.5); } let ms = 0; const n = 4; for (let i = 0; i < n; i++) { const a = performance.now(); v.frame(0.03, 0.5); ms += performance.now() - a; }
+window.game = { ready: true, view: v, world: w, info: { gen: Math.round(t1 - t0), run: Math.round(t2 - t1), load: Math.round(t3 - t2), frame: Math.round(ms / n), calls: v.gl.info.render.calls, tris: v.gl.info.render.triangles, trees: v.forest.count, pop: w.P.size, out: v.movers.outside, day: w.day, season: w.season } };
+</script>
